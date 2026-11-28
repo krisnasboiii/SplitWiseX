@@ -1,27 +1,83 @@
-
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
+import cookieParser from "cookie-parser";
+import prisma from "./config/db.js";
+import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-app.use(cors({
-  origin: "http://localhost:5173"
-}));
+// Security HTTP headers - allow cross-origin requests from dev frontend
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
+  })
+);
 
-app.use(express.json());
+// Dynamic CORS configuration
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+  "http://localhost:5174",
+  "http://127.0.0.1:5174",
+  "http://localhost:3000",
+  process.env.CLIENT_URL,
+].filter(Boolean);
 
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || origin.startsWith("http://localhost:")) {
+        callback(null, true);
+      } else {
+        callback(null, true);
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
+// Body and Cookie parsers
+app.use(express.json({ limit: "1mb" }));
+app.use(cookieParser());
+
+// Root endpoint
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "Welcome to SplitWiseX API"
+    message: "Welcome to SplitWiseX API",
+    version: "1.0.0",
   });
 });
 
-app.get("/api/health", (req, res) => {
+// Comprehensive Health check endpoint
+app.get("/api/health", async (req, res) => {
+  let dbStatus = "disconnected";
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    dbStatus = "connected";
+  } catch (error) {
+    dbStatus = `unavailable (${error.message.split("\n")[0]})`;
+  }
+
   res.status(200).json({
     success: true,
-    message: "Server is running"
+    message: "SplitWiseX API is running",
+    data: {
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.floor(process.uptime()),
+      environment: process.env.NODE_ENV || "development",
+      database: dbStatus,
+    },
   });
 });
+
+// 404 Handler for undefined routes
+app.use(notFoundHandler);
+
+// Centralized Global Error Handler
+app.use(errorHandler);
 
 export default app;

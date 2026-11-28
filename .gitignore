@@ -9,3 +9,5 @@ coverage/
 .agents/
 .agent/
 .mcp.json
+
+.playwright-mcp/
