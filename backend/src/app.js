@@ -3,18 +3,19 @@ import cors from "cors";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import prisma from "./config/db.js";
+import authRoutes from "./routes/auth.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
-// Security HTTP headers - allow cross-origin requests from dev frontend
+// Security HTTP headers
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" },
   })
 );
 
-// Dynamic CORS configuration
+// CORS configuration for React frontend
 const allowedOrigins = [
   "http://localhost:5173",
   "http://127.0.0.1:5173",
@@ -73,6 +74,9 @@ app.get("/api/health", async (req, res) => {
     },
   });
 });
+
+// Mount Routes
+app.use("/api/auth", authRoutes);
 
 // 404 Handler for undefined routes
 app.use(notFoundHandler);
