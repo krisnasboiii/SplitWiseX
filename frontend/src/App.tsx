@@ -1,79 +1,72 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/auth/AuthScreen';
-import { CheckCircle2, Database, KeyRound, LogOut, ShieldCheck, User as UserIcon, Users } from 'lucide-react';
+import { AppShell, type AppNavScreen } from './components/layout/AppShell';
+import { HomePage } from './pages/HomePage';
+import { GroupsPage } from './pages/GroupsPage';
+import { ActivityPage } from './pages/ActivityPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { Plus, X } from 'lucide-react';
 
-function DashboardView() {
+function ShellView() {
   const { user, logout } = useAuth();
+  const [activeScreen, setActiveScreen] = useState<AppNavScreen>('home');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Modal placeholder states (will be wired in Phase 4 & 6)
+  const [modalNotice, setModalNotice] = useState<string | null>(null);
+
+  if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-[#010736] text-[#FCF1D0] flex flex-col items-center justify-center p-6">
-      <div className="w-full max-w-2xl rounded-2xl bg-[#0D1C42] border border-[#22396F]/50 p-8 shadow-2xl">
-        {/* User Profile Bar */}
-        <div className="flex items-center justify-between pb-6 border-b border-[#22396F]/40">
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#22396F] to-[#010736] border border-[#34D399]/40 flex items-center justify-center text-[#34D399] font-display font-bold text-xl shadow-inner">
-              {user?.initials || 'U'}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-[#FCF1D0]">
-                  {user?.fullName}
-                </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#34D399]/15 border border-[#34D399]/30 text-[10px] font-medium text-[#34D399]">
-                  <CheckCircle2 className="w-3 h-3" /> Authenticated
-                </span>
-              </div>
-              <p className="text-xs text-[#FCF1D0]/60 font-mono">@{user?.username} · {user?.email}</p>
-            </div>
+    <AppShell
+      activeScreen={activeScreen}
+      currentUser={user}
+      onNavigate={setActiveScreen}
+      onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+      onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
+      onRequestLogout={logout}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+    >
+      {/* Notice Banner when clicking Add Expense or Create Group */}
+      {modalNotice && (
+        <div className="mb-6 flex items-center justify-between rounded-xl bg-[#22396F]/50 border border-[#34D399]/40 p-4 text-xs text-[#FCF1D0] shadow-lg animate-in fade-in duration-150">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#34D399] animate-ping" />
+            <span>{modalNotice}</span>
           </div>
-
           <button
-            onClick={logout}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#010736]/70 hover:bg-[#F87171]/20 border border-[#22396F]/50 hover:border-[#F87171]/40 text-xs font-semibold text-[#FCF1D0]/80 hover:text-[#F87171] transition-all cursor-pointer"
+            onClick={() => setModalNotice(null)}
+            className="text-[#FCF1D0]/60 hover:text-[#FCF1D0] p-1 cursor-pointer"
           >
-            <LogOut className="w-4 h-4" />
-            <span>Log Out</span>
+            <X className="w-4 h-4" />
           </button>
         </div>
+      )}
 
-        {/* Phase 2 Verification Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
-          <div className="rounded-xl bg-[#010736]/60 border border-[#22396F]/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#34D399] mb-2">
-              <ShieldCheck className="w-4 h-4" /> HttpOnly Cookie Session
-            </div>
-            <p className="text-xs text-[#FCF1D0]/70 leading-relaxed">
-              Session is secured via an encrypted, HttpOnly, SameSite cookie. Tokens cannot be stolen via JavaScript XSS attacks.
-            </p>
-          </div>
+      {/* Screen Routing */}
+      {activeScreen === 'home' && (
+        <HomePage
+          currentUser={user}
+          onNavigateToGroups={() => setActiveScreen('groups')}
+          onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+          onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
+        />
+      )}
 
-          <div className="rounded-xl bg-[#010736]/60 border border-[#22396F]/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#34D399] mb-2">
-              <Database className="w-4 h-4" /> Live PostgreSQL Record
-            </div>
-            <p className="text-xs text-[#FCF1D0]/70 leading-relaxed font-mono">
-              User ID: <span className="text-[#FCF1D0]">{user?.id}</span>
-              <br />
-              Registered: <span className="text-[#FCF1D0]">{new Date(user?.createdAt || '').toLocaleDateString('en-IN')}</span>
-            </p>
-          </div>
-        </div>
+      {activeScreen === 'groups' && (
+        <GroupsPage
+          onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+        />
+      )}
 
-        {/* Next Step Teaser */}
-        <div className="mt-6 rounded-xl bg-[#22396F]/20 border border-[#22396F]/40 p-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-[#22396F]/60 flex items-center justify-center text-[#FCF1D0]">
-              <Users className="w-4 h-4 text-[#34D399]" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-[#FCF1D0]">Phase 2 Completed Successfully</div>
-              <div className="text-[11px] text-[#FCF1D0]/60">Ready to build Phase 3: Application Shell & Navigation</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      {activeScreen === 'activity' && <ActivityPage />}
+
+      {activeScreen === 'profile' && (
+        <ProfilePage currentUser={user} onLogout={logout} />
+      )}
+    </AppShell>
   );
 }
 
@@ -89,7 +82,7 @@ function Main() {
     );
   }
 
-  return user ? <DashboardView /> : <AuthScreen />;
+  return user ? <ShellView /> : <AuthScreen />;
 }
 
 export default function App() {
