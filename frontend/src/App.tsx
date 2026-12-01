@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AppShell, type AppNavScreen } from './components/layout/AppShell';
@@ -6,15 +6,37 @@ import { HomePage } from './pages/HomePage';
 import { GroupsPage } from './pages/GroupsPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
-import { Plus, X } from 'lucide-react';
+import { CreateGroupModal } from './components/modals/CreateGroupModal';
+import { getGroupsApi } from './api/groups.api';
+import type { Group } from './types';
+import { X } from 'lucide-react';
 
 function ShellView() {
   const { user, logout } = useAuth();
   const [activeScreen, setActiveScreen] = useState<AppNavScreen>('home');
   const [searchQuery, setSearchQuery] = useState('');
   
-  // Modal placeholder states (will be wired in Phase 4 & 6)
+  // Real Database Groups State
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [loadingGroups, setLoadingGroups] = useState<boolean>(true);
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [modalNotice, setModalNotice] = useState<string | null>(null);
+
+  const fetchGroups = useCallback(async () => {
+    setLoadingGroups(true);
+    try {
+      const res = await getGroupsApi();
+      if (res.success && res.data?.groups) {
+        setGroups(res.data.groups);
+      }
+    } finally {
+      setLoadingGroups(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchGroups();
+  }, [fetchGroups]);
 
   if (!user) return null;
 
@@ -23,13 +45,13 @@ function ShellView() {
       activeScreen={activeScreen}
       currentUser={user}
       onNavigate={setActiveScreen}
-      onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+      onOpenCreateGroup={() => setCreateGroupOpen(true)}
       onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
       onRequestLogout={logout}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Notice Banner when clicking Add Expense or Create Group */}
+      {/* Notice Banner when clicking Add Expense */}
       {modalNotice && (
         <div className="mb-6 flex items-center justify-between rounded-xl bg-[#22396F]/50 border border-[#34D399]/40 p-4 text-xs text-[#FCF1D0] shadow-lg animate-in fade-in duration-150">
           <div className="flex items-center gap-2">
@@ -49,15 +71,23 @@ function ShellView() {
       {activeScreen === 'home' && (
         <HomePage
           currentUser={user}
+          groups={groups}
+          loadingGroups={loadingGroups}
           onNavigateToGroups={() => setActiveScreen('groups')}
-          onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+          onSelectGroup={(groupId) => setModalNotice(`Group Ledger for ID "${groupId}" will be implemented in Phase 5!`)}
+          onOpenCreateGroup={() => setCreateGroupOpen(true)}
           onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
         />
       )}
 
       {activeScreen === 'groups' && (
         <GroupsPage
-          onOpenCreateGroup={() => setModalNotice('Create Group modal will be implemented in Phase 4: Group Management!')}
+          currentUser={user}
+          groups={groups}
+          loadingGroups={loadingGroups}
+          onRefreshGroups={fetchGroups}
+          onSelectGroup={(groupId) => setModalNotice(`Group Ledger for ID "${groupId}" will be implemented in Phase 5!`)}
+          onOpenCreateGroup={() => setCreateGroupOpen(true)}
         />
       )}
 
@@ -66,6 +96,14 @@ function ShellView() {
       {activeScreen === 'profile' && (
         <ProfilePage currentUser={user} onLogout={logout} />
       )}
+
+      {/* Create Group Modal */}
+      <CreateGroupModal
+        open={createGroupOpen}
+        currentUser={user}
+        onClose={() => setCreateGroupOpen(false)}
+        onGroupCreated={fetchGroups}
+      />
     </AppShell>
   );
 }
