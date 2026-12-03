@@ -1,6 +1,12 @@
 import jwt from "jsonwebtoken";
 
-const JWT_SECRET = process.env.JWT_ACCESS_SECRET || "splitwisex_default_jwt_secret_change_in_prod";
+const JWT_SECRET =
+  process.env.JWT_ACCESS_SECRET ||
+  (process.env.NODE_ENV === "production"
+    ? (() => {
+        throw new Error("JWT_ACCESS_SECRET environment variable must be set in production.");
+      })()
+    : "splitwisex_dev_secret_only");
 const COOKIE_NAME = "splitwisex_token";
 
 export function generateToken(userId) {

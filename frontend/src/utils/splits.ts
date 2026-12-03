@@ -1,5 +1,5 @@
 import type { SplitType } from '../types';
-import { formatPaise } from './format';
+import { formatPaise } from './format.ts';
 
 export interface SplitPreviewItem {
   userId: string;

@@ -1,10 +1,11 @@
 import { ZodError } from "zod";
 
 export class AppError extends Error {
-  constructor(message, statusCode = 400, details = null) {
+  constructor(message, statusCode = 400, details = null, code = null) {
     super(message);
     this.statusCode = statusCode;
     this.details = details;
+    this.code = code;
     this.isOperational = true;
     Error.captureStackTrace(this, this.constructor);
   }
@@ -21,17 +22,18 @@ export function notFoundHandler(req, res, next) {
 }
 
 export function errorHandler(err, req, res, next) {
-  // 1. Zod Validation Errors
-  if (err instanceof ZodError) {
-    const formattedErrors = err.errors.map((e) => ({
-      field: e.path.join("."),
+  // 1. Zod Validation Errors (supports both Zod v3 .errors and Zod v4 .issues)
+  if (err instanceof ZodError || err?.name === "ZodError") {
+    const rawIssues = err.issues || err.errors || [];
+    const formattedErrors = rawIssues.map((e) => ({
+      field: Array.isArray(e.path) ? e.path.join(".") : "",
       message: e.message,
     }));
     return res.status(400).json({
       success: false,
       error: {
         code: "VALIDATION_ERROR",
-        message: "Invalid request payload",
+        message: formattedErrors[0]?.message || "Invalid request payload",
         details: formattedErrors,
       },
     });
