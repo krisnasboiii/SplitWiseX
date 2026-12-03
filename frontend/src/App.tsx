@@ -155,7 +155,6 @@ function ShellView() {
               onOpenAddExpense={(groupId, expenseToEdit) =>
                 openAddExpenseModal(groupId, expenseToEdit)
               }
-              onOpenSettleUpNotice={(msg) => setModalNotice(msg)}
             />
           }
         />

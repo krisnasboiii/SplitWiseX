@@ -13,6 +13,11 @@ import {
   updateExpense,
   deleteExpense,
 } from "../controllers/expense.controller.js";
+import {
+  getSettlements,
+  createSettlement,
+  deleteSettlement,
+} from "../controllers/settlement.controller.js";
 import { requireAuth } from "../middleware/auth.js";
 
 const router = Router();
@@ -31,5 +36,10 @@ router.delete("/:id/members/:userId", removeGroupMember);
 router.post("/:id/expenses", createExpense);
 router.patch("/:id/expenses/:expenseId", updateExpense);
 router.delete("/:id/expenses/:expenseId", deleteExpense);
+
+// Settlement routes scoped to group
+router.get("/:id/settlements", getSettlements);
+router.post("/:id/settlements", createSettlement);
+router.delete("/:id/settlements/:settlementId", deleteSettlement);
 
 export default router;

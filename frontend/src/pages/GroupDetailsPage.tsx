@@ -10,15 +10,18 @@ import {
   Plus,
   Receipt,
   Settings,
+  Trash2,
   Users,
 } from 'lucide-react';
-import type { Expense, GroupDetailsData, User } from '../types';
+import type { DebtTransfer, Expense, GroupDetailsData, Settlement, User } from '../types';
 import { deleteGroupApi, getGroupByIdApi } from '../api/groups.api';
 import { deleteExpenseApi } from '../api/expenses.api';
+import { deleteSettlementApi } from '../api/settlements.api';
 import { Avatar, AvatarStack } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { GroupSettingsModal } from '../components/modals/GroupSettingsModal';
 import { ExpenseDetailModal } from '../components/modals/ExpenseDetailModal';
+import { SettleUpModal } from '../components/modals/SettleUpModal';
 import { formatPaise, formatRelativeDate, formatSignedPaise } from '../utils/format';
 
 interface GroupDetailsPageProps {
@@ -26,15 +29,20 @@ interface GroupDetailsPageProps {
   refreshNonce: number;
   onRefreshGroups: () => void;
   onOpenAddExpense: (groupId: string, expenseToEdit?: Expense | null) => void;
-  onOpenSettleUpNotice: (message: string) => void;
 }
+
+const METHOD_DISPLAY: Record<string, string> = {
+  UPI: 'UPI',
+  BANK_TRANSFER: 'Bank Transfer',
+  CASH: 'Cash',
+  CARD: 'Card',
+};
 
 export function GroupDetailsPage({
   currentUser,
   refreshNonce,
   onRefreshGroups,
   onOpenAddExpense,
-  onOpenSettleUpNotice,
 }: GroupDetailsPageProps) {
   const { groupId } = useParams<{ groupId: string }>();
   const navigate = useNavigate();
@@ -46,9 +54,17 @@ export function GroupDetailsPage({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
   const [isDeletingExpense, setIsDeletingExpense] = useState(false);
+
+  const [settleModalState, setSettleModalState] = useState<{
+    open: boolean;
+    prefill?: DebtTransfer | null;
+  }>({ open: false });
+  const [settlementToDelete, setSettlementToDelete] = useState<Settlement | null>(null);
+  const [isDeletingSettlement, setIsDeletingSettlement] = useState(false);
 
   const fetchGroupDetails = useCallback(async () => {
     if (!groupId) return;
@@ -85,7 +101,7 @@ export function GroupDetailsPage({
     if (!details) return [];
     const combined: Array<
       | { kind: 'expense'; id: string; createdAt: string; data: Expense }
-      | { kind: 'settlement'; id: string; createdAt: string; data: (typeof details.settlements)[number] }
+      | { kind: 'settlement'; id: string; createdAt: string; data: Settlement }
     > = [
       ...details.expenses.map((e) => ({ kind: 'expense' as const, id: e.id, createdAt: e.createdAt, data: e })),
       ...details.settlements.map((s) => ({ kind: 'settlement' as const, id: s.id, createdAt: s.createdAt, data: s })),
@@ -122,6 +138,21 @@ export function GroupDetailsPage({
       }
     } finally {
       setIsDeletingExpense(false);
+    }
+  }
+
+  async function handleConfirmDeleteSettlement() {
+    if (!details || !settlementToDelete) return;
+    setIsDeletingSettlement(true);
+    try {
+      const res = await deleteSettlementApi(details.group.id, settlementToDelete.id);
+      if (res.success) {
+        setSettlementToDelete(null);
+        await fetchGroupDetails();
+        onRefreshGroups();
+      }
+    } finally {
+      setIsDeletingSettlement(false);
     }
   }
 
@@ -228,11 +259,7 @@ export function GroupDetailsPage({
             </button>
             <button
               type="button"
-              onClick={() =>
-                onOpenSettleUpNotice(
-                  'Settle Up modal with UPI / Bank Transfer / Cash recording will be implemented in Phase 7!'
-                )
-              }
+              onClick={() => setSettleModalState({ open: true, prefill: simplifiedDebts[0] ?? null })}
               disabled={simplifiedDebts.length === 0}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#FCF1D0]/12 bg-[#0D1C42] px-5 py-2.5 text-sm font-semibold text-[#FCF1D0] transition-colors hover:bg-[#22396F]/50 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap sm:flex-initial cursor-pointer"
             >
@@ -255,7 +282,8 @@ export function GroupDetailsPage({
               {formatPaise(summary.totalGroupExpensesPaise)}
             </p>
             <p className="mt-1 text-xs text-[#FCF1D0]/50">
-              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} recorded
+              {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} ·{' '}
+              {summary.settlementCount} {summary.settlementCount === 1 ? 'settlement' : 'settlements'}
             </p>
           </div>
 
@@ -370,11 +398,7 @@ export function GroupDetailsPage({
                       </span>
                       <button
                         type="button"
-                        onClick={() =>
-                          onOpenSettleUpNotice(
-                            `Ready to settle ${formatPaise(debt.amountPaise)} from ${fromName} to ${toName} in Phase 7!`
-                          )
-                        }
+                        onClick={() => setSettleModalState({ open: true, prefill: debt })}
                         className="min-h-[36px] rounded-lg border border-[#FCF1D0]/15 bg-[#22396F] px-3 py-1.5 text-xs font-semibold text-[#FCF1D0] transition-colors hover:bg-[#2c498e] active:scale-[0.98] whitespace-nowrap cursor-pointer"
                       >
                         Settle
@@ -456,10 +480,12 @@ export function GroupDetailsPage({
       </div>
 
       {/* Expense & Settlement History Ledger */}
-      <section aria-label="Expense history" className="space-y-4">
+      <section aria-label="Expense and settlement history" className="space-y-4">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="font-display text-base font-semibold text-[#FCF1D0]">Expense history</h2>
+            <h2 className="font-display text-base font-semibold text-[#FCF1D0]">
+              Expense & settlement history
+            </h2>
             <p className="mt-0.5 text-xs text-[#FCF1D0]/55">
               Click any expense to inspect splits, edit, or delete
             </p>
@@ -496,6 +522,10 @@ export function GroupDetailsPage({
                 const s = item.data;
                 const fromName = formatMemberName(s.fromUserId, s.fromUser?.fullName);
                 const toName = formatMemberName(s.toUserId, s.toUser?.fullName);
+                const canDeleteSettlement =
+                  currentMemberRole === 'ADMIN' ||
+                  s.fromUserId === currentUser.id ||
+                  s.toUserId === currentUser.id;
 
                 return (
                   <div
@@ -512,16 +542,29 @@ export function GroupDetailsPage({
                           <span className="font-semibold">{toName}</span>
                         </p>
                         <p className="mt-0.5 text-xs text-[#FCF1D0]/55">
-                          {s.method} · {formatRelativeDate(s.createdAt)}
+                          {METHOD_DISPLAY[s.method] || s.method} · {formatRelativeDate(s.createdAt)}
                           {s.note ? ` · ${s.note}` : ''}
                         </p>
                       </div>
                     </div>
-                    <div className="shrink-0 text-right">
-                      <p className="text-[11px] font-medium text-[#34D399]/85">Settled</p>
-                      <p className="font-mono text-sm font-semibold text-[#34D399] tabular-nums">
-                        {formatPaise(s.amountPaise)}
-                      </p>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right">
+                        <p className="text-[11px] font-medium text-[#34D399]/85">Settled</p>
+                        <p className="font-mono text-sm font-semibold text-[#34D399] tabular-nums">
+                          {formatPaise(s.amountPaise)}
+                        </p>
+                      </div>
+                      {canDeleteSettlement && (
+                        <button
+                          type="button"
+                          onClick={() => setSettlementToDelete(s)}
+                          title="Remove settlement record"
+                          aria-label="Remove settlement record"
+                          className="p-1.5 rounded-lg text-[#FCF1D0]/30 hover:text-[#F87171] hover:bg-[#F87171]/10 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -595,6 +638,20 @@ export function GroupDetailsPage({
         )}
       </section>
 
+      {/* Settle Up Modal */}
+      <SettleUpModal
+        open={settleModalState.open}
+        group={group}
+        currentUser={currentUser}
+        simplifiedDebts={simplifiedDebts}
+        prefill={settleModalState.prefill}
+        onClose={() => setSettleModalState({ open: false })}
+        onSettled={async () => {
+          await fetchGroupDetails();
+          onRefreshGroups();
+        }}
+      />
+
       {/* Group Settings Modal */}
       <GroupSettingsModal
         open={settingsOpen}
@@ -623,6 +680,18 @@ export function GroupDetailsPage({
           onOpenAddExpense(group.id, exp);
         }}
         onRequestDelete={(exp) => setExpenseToDelete(exp)}
+      />
+
+      {/* Delete Settlement Confirmation */}
+      <ConfirmDialog
+        open={Boolean(settlementToDelete)}
+        title="Remove settlement record?"
+        description="Removing this settlement will restore the corresponding balance between members in this group."
+        confirmLabel="Remove Settlement"
+        isDestructive
+        isProcessing={isDeletingSettlement}
+        onConfirm={handleConfirmDeleteSettlement}
+        onClose={() => setSettlementToDelete(null)}
       />
 
       {/* Delete Expense Confirmation */}
