@@ -1,3 +1,7 @@
+export type CurrencySymbol = '₹' | '$' | '€' | '£';
+export type ContrastMode = 'standard' | 'high';
+export type LayoutDensity = 'comfortable' | 'compact';
+
 export interface User {
   id: string;
   fullName: string;
@@ -6,7 +10,35 @@ export interface User {
   avatarUrl?: string | null;
   phone?: string | null;
   initials: string;
+  currencySymbol?: CurrencySymbol;
+  contrastMode?: ContrastMode;
+  density?: LayoutDensity;
+  notifExpenseAdded?: boolean;
+  notifSettlementReceived?: boolean;
+  notifGroupInvitations?: boolean;
+  notifWeeklySummary?: boolean;
   createdAt: string;
+}
+
+export interface PersonalExpenseItem {
+  id: string;
+  groupId: string;
+  groupName: string;
+  title: string;
+  amountPaise: number;
+  category: ExpenseCategory;
+  splitType: SplitType;
+  paidByUserId: string;
+  paidBy?: Pick<User, 'id' | 'fullName' | 'username' | 'initials'>;
+  mySharePaise: number;
+  personalDeltaPaise: number;
+  createdAt: string;
+}
+
+export interface PersonalExpensesData {
+  totalPaidPaise: number;
+  totalSharePaise: number;
+  expenses: PersonalExpenseItem[];
 }
 
 export type Role = 'ADMIN' | 'MEMBER';

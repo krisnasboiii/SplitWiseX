@@ -1,0 +1,17 @@
+export const SELF_USER_SELECT = {
+  id: true,
+  fullName: true,
+  username: true,
+  email: true,
+  avatarUrl: true,
+  phone: true,
+  initials: true,
+  currencySymbol: true,
+  contrastMode: true,
+  density: true,
+  notifExpenseAdded: true,
+  notifSettlementReceived: true,
+  notifGroupInvitations: true,
+  notifWeeklySummary: true,
+  createdAt: true,
+};

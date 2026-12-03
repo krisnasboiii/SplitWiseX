@@ -51,6 +51,7 @@ export function ActivityPage({
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const [selectedGroupId, setSelectedGroupId] = useState<string>('');
   const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const currency = currentUser.currencySymbol || '₹';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -306,7 +307,7 @@ export function ActivityPage({
                                   : 'text-[#FCF1D0]'
                               }`}
                             >
-                              {formatPaise(item.amountPaise)}
+                              {formatPaise(item.amountPaise, currency)}
                             </p>
                           </div>
                         )}

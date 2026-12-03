@@ -202,6 +202,7 @@ export function GroupDetailsPage({
     );
   }
 
+  const currency = currentUser.currencySymbol || '₹';
   const { group, summary, memberBalances, simplifiedDebts } = details;
   const myBalance = summary.myBalance;
 
@@ -279,7 +280,7 @@ export function GroupDetailsPage({
           <div className="sm:pr-6">
             <p className="text-xs font-medium text-[#FCF1D0]/60">Total group expenses</p>
             <p className="mt-1.5 font-mono text-2xl font-semibold text-[#FCF1D0] tabular-nums">
-              {formatPaise(summary.totalGroupExpensesPaise)}
+              {formatPaise(summary.totalGroupExpensesPaise, currency)}
             </p>
             <p className="mt-1 text-xs text-[#FCF1D0]/50">
               {summary.expenseCount} {summary.expenseCount === 1 ? 'expense' : 'expenses'} ·{' '}
@@ -290,11 +291,11 @@ export function GroupDetailsPage({
           <div className="border-t border-[#FCF1D0]/10 pt-4 sm:border-t-0 sm:px-6 sm:pt-0">
             <p className="text-xs font-medium text-[#FCF1D0]/60">Your total paid</p>
             <p className="mt-1.5 font-mono text-2xl font-semibold text-[#FCF1D0] tabular-nums">
-              {formatPaise(myBalance.totalPaidPaise)}
+              {formatPaise(myBalance.totalPaidPaise, currency)}
             </p>
             <p className="mt-1 text-xs text-[#FCF1D0]/50">
               Your share:{' '}
-              <span className="font-mono tabular-nums">{formatPaise(myBalance.totalSharePaise)}</span>
+              <span className="font-mono tabular-nums">{formatPaise(myBalance.totalSharePaise, currency)}</span>
             </p>
           </div>
 
@@ -309,7 +310,7 @@ export function GroupDetailsPage({
                     : 'text-[#FCF1D0]'
               }`}
             >
-              {formatSignedPaise(myBalance.netBalancePaise)}
+              {formatSignedPaise(myBalance.netBalancePaise, currency)}
             </p>
             <p className="mt-1 text-xs text-[#FCF1D0]/50">
               {myBalance.netBalancePaise > 0
@@ -394,7 +395,7 @@ export function GroupDetailsPage({
                               : 'text-[#FCF1D0]'
                         }`}
                       >
-                        {formatPaise(debt.amountPaise)}
+                        {formatPaise(debt.amountPaise, currency)}
                       </span>
                       <button
                         type="button"
@@ -453,8 +454,8 @@ export function GroupDetailsPage({
                           )}
                         </div>
                         <p className="font-mono text-[11px] text-[#FCF1D0]/55 tabular-nums">
-                          Paid {formatPaise(entry.totalPaidPaise)} · Share{' '}
-                          {formatPaise(entry.totalSharePaise)}
+                          Paid {formatPaise(entry.totalPaidPaise, currency)} · Share{' '}
+                          {formatPaise(entry.totalSharePaise, currency)}
                         </p>
                       </div>
                     </div>
@@ -470,7 +471,7 @@ export function GroupDetailsPage({
                     >
                       {entry.netBalancePaise === 0
                         ? 'Settled'
-                        : formatSignedPaise(entry.netBalancePaise)}
+                        : formatSignedPaise(entry.netBalancePaise, currency)}
                     </span>
                   </li>
                 );
@@ -551,7 +552,7 @@ export function GroupDetailsPage({
                       <div className="text-right">
                         <p className="text-[11px] font-medium text-[#34D399]/85">Settled</p>
                         <p className="font-mono text-sm font-semibold text-[#34D399] tabular-nums">
-                          {formatPaise(s.amountPaise)}
+                          {formatPaise(s.amountPaise, currency)}
                         </p>
                       </div>
                       {canDeleteSettlement && (
@@ -598,7 +599,7 @@ export function GroupDetailsPage({
                       <p className="mt-0.5 text-xs text-[#FCF1D0]/65">
                         Paid by {payerLabel}{' '}
                         <span className="font-mono tabular-nums text-[#FCF1D0]/85">
-                          {formatPaise(exp.amountPaise)}
+                          {formatPaise(exp.amountPaise, currency)}
                         </span>
                       </p>
                       <p className="mt-1 text-xs text-[#FCF1D0]/45">
@@ -614,14 +615,14 @@ export function GroupDetailsPage({
                       <>
                         <p className="text-[11px] font-medium text-[#34D399]/85">you lent</p>
                         <p className="font-mono text-sm font-semibold text-[#34D399] tabular-nums sm:text-base">
-                          +{formatPaise(myDeltaPaise)}
+                          +{formatPaise(myDeltaPaise, currency)}
                         </p>
                       </>
                     ) : myDeltaPaise < 0 ? (
                       <>
                         <p className="text-[11px] font-medium text-[#F87171]/85">you borrowed</p>
                         <p className="font-mono text-sm font-semibold text-[#F87171] tabular-nums sm:text-base">
-                          -{formatPaise(Math.abs(myDeltaPaise))}
+                          -{formatPaise(Math.abs(myDeltaPaise), currency)}
                         </p>
                       </>
                     ) : (

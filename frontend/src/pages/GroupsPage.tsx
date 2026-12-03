@@ -29,6 +29,7 @@ export function GroupsPage({
   const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const currency = currentUser.currencySymbol || '₹';
   const effectiveQuery = (filterQuery || externalSearchQuery).trim().toLowerCase();
 
   const filtered = effectiveQuery
@@ -151,7 +152,7 @@ export function GroupsPage({
                     <div>
                       <span className="text-[10px] text-[#FCF1D0]/50 block">Total spent</span>
                       <span className="font-mono font-semibold text-[#FCF1D0] tabular-nums">
-                        {formatPaise(totalSpent)}
+                        {formatPaise(totalSpent, currency)}
                       </span>
                     </div>
                     <div className="text-right">
@@ -165,7 +166,7 @@ export function GroupsPage({
                               : 'text-[#FCF1D0]/60'
                         }`}
                       >
-                        {net === 0 ? 'Settled' : formatSignedPaise(net)}
+                        {net === 0 ? 'Settled' : formatSignedPaise(net, currency)}
                       </span>
                     </div>
                   </div>

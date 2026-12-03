@@ -51,9 +51,16 @@ model User {
   fullName     String
   avatarUrl    String?
   phone        String?
-  initials     String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  initials                String
+  currencySymbol          String    @default("₹")
+  contrastMode            String    @default("standard")
+  density                 String    @default("comfortable")
+  notifExpenseAdded       Boolean   @default(true)
+  notifSettlementReceived Boolean   @default(true)
+  notifGroupInvitations   Boolean   @default(true)
+  notifWeeklySummary      Boolean   @default(false)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   // Relationships
   memberships        GroupMember[]

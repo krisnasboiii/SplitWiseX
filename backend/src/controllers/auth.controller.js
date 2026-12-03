@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import prisma from "../config/db.js";
 import { AppError } from "../middleware/errorHandler.js";
 import { generateToken, setAuthCookie, clearAuthCookie } from "../utils/token.js";
+import { SELF_USER_SELECT } from "../utils/userSelect.js";
 import { registerSchema, loginSchema } from "../validators/auth.validator.js";
 
 function getInitials(fullName) {
@@ -12,10 +13,8 @@ function getInitials(fullName) {
 
 export async function register(req, res, next) {
   try {
-    // 1. Validate payload with Zod
     const validatedData = registerSchema.parse(req.body);
 
-    // 2. Check for duplicate email
     const existingEmail = await prisma.user.findUnique({
       where: { email: validatedData.email },
     });
@@ -25,7 +24,6 @@ export async function register(req, res, next) {
       });
     }
 
-    // 3. Check for duplicate username
     const existingUsername = await prisma.user.findUnique({
       where: { username: validatedData.username },
     });
@@ -35,14 +33,10 @@ export async function register(req, res, next) {
       });
     }
 
-    // 4. Hash password with bcrypt
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash(validatedData.password, salt);
-
-    // 5. Generate initials
     const initials = getInitials(validatedData.fullName);
 
-    // 6. Create user in PostgreSQL
     const newUser = await prisma.user.create({
       data: {
         fullName: validatedData.fullName,
@@ -52,19 +46,9 @@ export async function register(req, res, next) {
         initials,
         phone: validatedData.phone || null,
       },
-      select: {
-        id: true,
-        fullName: true,
-        username: true,
-        email: true,
-        avatarUrl: true,
-        phone: true,
-        initials: true,
-        createdAt: true,
-      },
+      select: SELF_USER_SELECT,
     });
 
-    // 7. Generate JWT & set HttpOnly cookie
     const token = generateToken(newUser.id);
     setAuthCookie(res, token);
 
@@ -82,16 +66,11 @@ export async function register(req, res, next) {
 
 export async function login(req, res, next) {
   try {
-    // 1. Validate payload
     const { identifier, password } = loginSchema.parse(req.body);
 
-    // 2. Find user by email OR username
     const user = await prisma.user.findFirst({
       where: {
-        OR: [
-          { email: identifier },
-          { username: identifier },
-        ],
+        OR: [{ email: identifier }, { username: identifier }],
       },
     });
 
@@ -99,26 +78,15 @@ export async function login(req, res, next) {
       throw new AppError("Invalid credentials. Please check your username/email and password.", 401);
     }
 
-    // 3. Verify password
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       throw new AppError("Invalid credentials. Please check your username/email and password.", 401);
     }
 
-    // 4. Generate JWT & set HttpOnly cookie
     const token = generateToken(user.id);
     setAuthCookie(res, token);
 
-    const safeUser = {
-      id: user.id,
-      fullName: user.fullName,
-      username: user.username,
-      email: user.email,
-      avatarUrl: user.avatarUrl,
-      phone: user.phone,
-      initials: user.initials,
-      createdAt: user.createdAt,
-    };
+    const { passwordHash: _omitted, ...safeUser } = user;
 
     return res.status(200).json({
       success: true,

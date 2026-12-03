@@ -66,12 +66,13 @@ function ShellView() {
   else if (pathname.startsWith('/groups/')) activeScreen = 'group_details';
   else if (pathname === '/activity') activeScreen = 'activity';
   else if (pathname === '/profile') activeScreen = 'profile';
+  else if (pathname === '/settings') activeScreen = 'settings';
 
   const currentRouteGroupId = pathname.startsWith('/groups/')
     ? pathname.replace('/groups/', '').split('/')[0]
     : undefined;
 
-  const handleNavigate = (screen: 'home' | 'groups' | 'activity' | 'profile') => {
+  const handleNavigate = (screen: 'home' | 'groups' | 'activity' | 'profile' | 'settings') => {
     setModalNotice(null);
     if (screen === 'home') navigate('/');
     else navigate(`/${screen}`);
@@ -169,7 +170,28 @@ function ShellView() {
             />
           }
         />
-        <Route path="/profile" element={<ProfilePage currentUser={user} onLogout={logout} />} />
+        <Route
+          path="/profile"
+          element={
+            <ProfilePage
+              activeTab="profile"
+              currentUser={user}
+              refreshNonce={refreshNonce}
+              onLogout={logout}
+            />
+          }
+        />
+        <Route
+          path="/settings"
+          element={
+            <ProfilePage
+              activeTab="settings"
+              currentUser={user}
+              refreshNonce={refreshNonce}
+              onLogout={logout}
+            />
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 

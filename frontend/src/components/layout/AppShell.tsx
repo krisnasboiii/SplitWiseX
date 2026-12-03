@@ -7,6 +7,7 @@ import {
   Plus,
   Receipt,
   Search,
+  Settings,
   User as UserIcon,
   Users,
   X,
@@ -15,12 +16,12 @@ import type { User } from '../../types';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Avatar } from '../ui/Avatar';
 
-export type AppNavScreen = 'home' | 'groups' | 'group_details' | 'activity' | 'profile';
+export type AppNavScreen = 'home' | 'groups' | 'group_details' | 'activity' | 'profile' | 'settings';
 
 interface AppShellProps {
   activeScreen: AppNavScreen;
   currentUser: User;
-  onNavigate: (screen: 'home' | 'groups' | 'activity' | 'profile') => void;
+  onNavigate: (screen: 'home' | 'groups' | 'activity' | 'profile' | 'settings') => void;
   onOpenAddExpense?: () => void;
   onOpenCreateGroup?: () => void;
   onRequestLogout: () => void;
@@ -61,9 +62,25 @@ export function AppShell({
     };
   }, [fabOpen]);
 
-  const navItems: { id: 'home' | 'groups' | 'activity' | 'profile'; label: string; icon: typeof Home }[] = [
+  const desktopNavItems: {
+    id: 'home' | 'groups' | 'activity' | 'profile' | 'settings';
+    label: string;
+    icon: typeof Home;
+  }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'groups', label: 'My Groups', icon: Users },
+    { id: 'activity', label: 'Activity', icon: Activity },
+    { id: 'profile', label: 'Profile', icon: UserIcon },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ];
+
+  const mobileNavItems: {
+    id: 'home' | 'groups' | 'activity' | 'profile';
+    label: string;
+    icon: typeof Home;
+  }[] = [
+    { id: 'home', label: 'Home', icon: Home },
+    { id: 'groups', label: 'Groups', icon: Users },
     { id: 'activity', label: 'Activity', icon: Activity },
     { id: 'profile', label: 'Profile', icon: UserIcon },
   ];
@@ -73,12 +90,21 @@ export function AppShell({
     return activeScreen === id;
   };
 
+  const highContrast = currentUser.contrastMode === 'high';
+  const compact = currentUser.density === 'compact';
+
   return (
-    <div className="min-h-dvh bg-[#010736] text-[#FCF1D0] lg:flex selection:bg-[#22396F] selection:text-[#FCF1D0]">
+    <div
+      data-contrast={currentUser.contrastMode || 'standard'}
+      data-density={currentUser.density || 'comfortable'}
+      className="min-h-dvh bg-[#010736] text-[#FCF1D0] lg:flex selection:bg-[#22396F] selection:text-[#FCF1D0]"
+    >
       {/* Desktop Fixed Left Sidebar */}
       <aside
         aria-label="Primary navigation"
-        className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:border-[#FCF1D0]/10 lg:bg-[#0D1C42]"
+        className={`hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:border-r lg:bg-[#0D1C42] ${
+          highContrast ? 'lg:border-[#FCF1D0]/22' : 'lg:border-[#FCF1D0]/10'
+        }`}
       >
         <div className="flex h-20 items-center px-6">
           <button
@@ -92,7 +118,7 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 space-y-1.5 px-3 py-2" aria-label="Sidebar menu">
-          {navItems.map((item) => {
+          {desktopNavItems.map((item) => {
             const Icon = item.icon;
             const active = isNavActive(item.id);
             return (
@@ -158,6 +184,14 @@ export function AppShell({
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={() => onNavigate(activeScreen === 'settings' ? 'profile' : 'settings')}
+            aria-label="Open settings"
+            className="flex h-9 w-9 items-center justify-center rounded-xl text-[#FCF1D0]/75 hover:bg-[#22396F]/40 cursor-pointer"
+          >
+            <Settings className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
             onClick={() => onNavigate('profile')}
             aria-label="Open profile"
             className="flex items-center gap-1.5 cursor-pointer"
@@ -169,14 +203,18 @@ export function AppShell({
 
       {/* Main Content Area */}
       <main className="flex-1 lg:pl-64">
-        <div className="hidden lg:flex h-16 items-center justify-between border-b border-[#FCF1D0]/10 bg-[#0D1C42]/50 px-8 backdrop-blur-md sticky top-0 z-20">
+        <div
+          className={`hidden lg:flex h-16 items-center justify-between border-b bg-[#0D1C42]/50 px-8 backdrop-blur-md sticky top-0 z-20 ${
+            highContrast ? 'border-[#FCF1D0]/22' : 'border-[#FCF1D0]/10'
+          }`}
+        >
           <div className="relative w-80">
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#FCF1D0]/40" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Search groups by name or description..."
+              placeholder="Search groups, expenses, activity..."
               className="w-full pl-9 pr-4 py-1.5 rounded-xl bg-[#010736]/70 border border-[#22396F]/60 text-xs text-[#FCF1D0] placeholder-[#FCF1D0]/30 focus:border-[#34D399] focus:outline-none focus:ring-1 focus:ring-[#34D399]"
             />
           </div>
@@ -205,7 +243,11 @@ export function AppShell({
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:py-8">
+        <div
+          className={`mx-auto max-w-5xl px-4 pb-28 sm:px-6 lg:px-8 ${
+            compact ? 'pt-4 lg:py-5' : 'pt-6 lg:py-8'
+          }`}
+        >
           {children}
         </div>
       </main>
@@ -215,9 +257,10 @@ export function AppShell({
         aria-label="Mobile navigation"
         className="fixed right-0 bottom-0 left-0 z-30 grid h-[60px] grid-cols-4 border-t border-[#FCF1D0]/10 bg-[#0D1C42] lg:hidden"
       >
-        {navItems.map((item) => {
+        {mobileNavItems.map((item) => {
           const Icon = item.icon;
-          const active = isNavActive(item.id);
+          const active =
+            isNavActive(item.id) || (item.id === 'profile' && activeScreen === 'settings');
           return (
             <button
               key={item.id}

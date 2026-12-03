@@ -34,6 +34,7 @@ export function HomePage({
       )
     : groups;
 
+  const currency = currentUser.currencySymbol || '₹';
   const overallPositive = summary.overallNetBalancePaise > 0;
   const overallNegative = summary.overallNetBalancePaise < 0;
 
@@ -91,7 +92,7 @@ export function HomePage({
                   : 'text-[#FCF1D0]'
             }`}
           >
-            {formatSignedPaise(summary.overallNetBalancePaise)}
+            {formatSignedPaise(summary.overallNetBalancePaise, currency)}
           </div>
           <p className="text-[11px] text-[#FCF1D0]/50 mt-1">
             {overallPositive
@@ -108,7 +109,7 @@ export function HomePage({
             <ArrowDownLeft className="w-4 h-4 text-[#34D399]" />
           </div>
           <div className="font-mono text-2xl font-bold text-[#34D399] tabular-nums">
-            {formatPaise(summary.totalOwedToUserPaise)}
+            {formatPaise(summary.totalOwedToUserPaise, currency)}
           </div>
           <p className="text-[11px] text-[#FCF1D0]/50 mt-1">Across active groups</p>
         </div>
@@ -119,7 +120,7 @@ export function HomePage({
             <ArrowUpRight className="w-4 h-4 text-[#F87171]" />
           </div>
           <div className="font-mono text-2xl font-bold text-[#F87171] tabular-nums">
-            {formatPaise(summary.totalUserOwesPaise)}
+            {formatPaise(summary.totalUserOwesPaise, currency)}
           </div>
           <p className="text-[11px] text-[#FCF1D0]/50 mt-1">Across active groups</p>
         </div>
@@ -196,7 +197,7 @@ export function HomePage({
                               : 'text-[#FCF1D0]/55'
                         }`}
                       >
-                        {net === 0 ? 'Settled' : formatSignedPaise(net)}
+                        {net === 0 ? 'Settled' : formatSignedPaise(net, currency)}
                       </span>
                       <p className="text-[10px] font-mono text-[#FCF1D0]/45">
                         {g._count?.expenses || 0} expenses

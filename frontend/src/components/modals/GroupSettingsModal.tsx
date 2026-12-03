@@ -36,6 +36,7 @@ export function GroupSettingsModal({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
+  const currency = currentUser.currencySymbol || '₹';
   const members = group.members ?? [];
   const currentMember = members.find((m) => m.userId === currentUser.id);
   const isAdmin = currentMember?.role === 'ADMIN';
@@ -276,7 +277,7 @@ export function GroupSettingsModal({
                                   : 'text-[#FCF1D0]/50'
                             }
                           >
-                            {netPaise === 0 ? 'Settled' : formatSignedPaise(netPaise)}
+                            {netPaise === 0 ? 'Settled' : formatSignedPaise(netPaise, currency)}
                           </span>
                         </p>
                       </div>

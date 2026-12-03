@@ -32,6 +32,7 @@ export function ExpenseDetailModal({
 
   if (!expense) return null;
 
+  const currency = currentUser.currencySymbol || '₹';
   const payerName =
     expense.paidByUserId === currentUser.id ? 'You' : expense.paidBy?.fullName ?? 'Member';
 
@@ -74,7 +75,7 @@ export function ExpenseDetailModal({
             <div>
               <p className="text-[11px] uppercase tracking-wider text-[#FCF1D0]/55">Total Expense</p>
               <p className="mt-1 font-mono text-2xl font-bold text-[#FCF1D0] tabular-nums">
-                {formatPaise(expense.amountPaise)}
+                {formatPaise(expense.amountPaise, currency)}
               </p>
             </div>
             <div className="text-right space-y-1">
@@ -114,7 +115,7 @@ export function ExpenseDetailModal({
                     </div>
                   </div>
                   <span className="font-mono font-semibold text-[#FCF1D0] tabular-nums">
-                    {formatPaise(split.amountPaise)}
+                    {formatPaise(split.amountPaise, currency)}
                   </span>
                 </li>
               ))}

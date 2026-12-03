@@ -1,6 +1,13 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import type { User } from '../types';
-import { getMeApi, loginApi, logoutApi, registerApi, type LoginPayload, type RegisterPayload } from '../api/auth.api';
+import {
+  getMeApi,
+  loginApi,
+  logoutApi,
+  registerApi,
+  type LoginPayload,
+  type RegisterPayload,
+} from '../api/auth.api';
 
 interface AuthContextType {
   user: User | null;
@@ -10,6 +17,7 @@ interface AuthContextType {
   login: (payload: LoginPayload) => Promise<boolean>;
   register: (payload: RegisterPayload) => Promise<boolean>;
   logout: () => Promise<void>;
+  setUserData: (updatedUser: User) => void;
   clearError: () => void;
 }
 
@@ -20,7 +28,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Restore session from HttpOnly cookie on boot
   useEffect(() => {
     async function loadUser() {
       try {
@@ -30,7 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         } else {
           setUser(null);
         }
-      } catch (err: any) {
+      } catch {
         setUser(null);
       } finally {
         setLoading(false);
@@ -41,6 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const clearError = useCallback(() => setError(null), []);
+  const setUserData = useCallback((updatedUser: User) => setUser(updatedUser), []);
 
   const login = useCallback(async (payload: LoginPayload): Promise<boolean> => {
     setError(null);
@@ -102,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         login,
         register,
         logout,
+        setUserData,
         clearError,
       }}
     >

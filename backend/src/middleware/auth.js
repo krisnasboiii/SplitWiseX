@@ -1,9 +1,9 @@
 import prisma from "../config/db.js";
 import { COOKIE_NAME, verifyToken } from "../utils/token.js";
+import { SELF_USER_SELECT } from "../utils/userSelect.js";
 
 export async function requireAuth(req, res, next) {
   try {
-    // 1. Extract token from HttpOnly cookie or Authorization Bearer header
     let token = req.cookies?.[COOKIE_NAME];
     if (!token && req.headers.authorization?.startsWith("Bearer ")) {
       token = req.headers.authorization.split(" ")[1];
@@ -19,7 +19,6 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // 2. Verify token
     const decoded = verifyToken(token);
     if (!decoded || !decoded.userId) {
       return res.status(401).json({
@@ -31,19 +30,9 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // 3. Fetch active user from database (omit passwordHash)
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: {
-        id: true,
-        email: true,
-        username: true,
-        fullName: true,
-        avatarUrl: true,
-        phone: true,
-        initials: true,
-        createdAt: true,
-      },
+      select: SELF_USER_SELECT,
     });
 
     if (!user) {
@@ -56,7 +45,6 @@ export async function requireAuth(req, res, next) {
       });
     }
 
-    // Attach authenticated user to request
     req.user = user;
     next();
   } catch (error) {
