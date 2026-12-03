@@ -1,14 +1,16 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { Group, User } from '../types';
 import { Avatar } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { deleteGroupApi } from '../api/groups.api';
-import { FolderPlus, Receipt, Search, Trash2, Users } from 'lucide-react';
+import { formatPaise, formatSignedPaise } from '../utils/format';
+import { FolderPlus, Search, Trash2, Users } from 'lucide-react';
 
 interface GroupsPageProps {
   currentUser: User;
   groups: Group[];
   loadingGroups: boolean;
+  externalSearchQuery?: string;
   onRefreshGroups: () => void;
   onSelectGroup: (groupId: string) => void;
   onOpenCreateGroup: () => void;
@@ -18,6 +20,7 @@ export function GroupsPage({
   currentUser,
   groups,
   loadingGroups,
+  externalSearchQuery = '',
   onRefreshGroups,
   onSelectGroup,
   onOpenCreateGroup,
@@ -26,11 +29,15 @@ export function GroupsPage({
   const [groupToDelete, setGroupToDelete] = useState<Group | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const filtered = groups.filter(
-    (g) =>
-      g.name.toLowerCase().includes(filterQuery.toLowerCase()) ||
-      g.description?.toLowerCase().includes(filterQuery.toLowerCase())
-  );
+  const effectiveQuery = (filterQuery || externalSearchQuery).trim().toLowerCase();
+
+  const filtered = effectiveQuery
+    ? groups.filter(
+        (g) =>
+          g.name.toLowerCase().includes(effectiveQuery) ||
+          g.description?.toLowerCase().includes(effectiveQuery)
+      )
+    : groups;
 
   async function handleDeleteConfirm() {
     if (!groupToDelete) return;
@@ -60,7 +67,7 @@ export function GroupsPage({
 
         <button
           onClick={onOpenCreateGroup}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#34D399] hover:bg-[#2ec28c] text-[#010736] font-display font-bold text-xs shadow-md transition-colors self-start cursor-pointer"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#34D399] hover:bg-[#2ec28c] active:scale-[0.98] text-[#010736] font-display font-bold text-xs shadow-md transition-colors self-start cursor-pointer"
         >
           <FolderPlus className="w-4 h-4" />
           <span>Create Group</span>
@@ -102,15 +109,20 @@ export function GroupsPage({
           </button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="py-12 text-center text-xs text-[#FCF1D0]/50">No groups matching "{filterQuery}"</div>
+        <div className="py-12 text-center text-xs text-[#FCF1D0]/50">
+          No groups matching "{filterQuery || externalSearchQuery}"
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filtered.map((g) => {
             const isCreator = g.createdByUserId === currentUser.id;
+            const net = g.myNetBalancePaise ?? 0;
+            const totalSpent = g.totalExpensesPaise ?? 0;
+
             return (
               <div
                 key={g.id}
-                className="flex flex-col justify-between p-5 rounded-2xl bg-[#0D1C42] border border-[#22396F]/60 hover:border-[#34D399]/40 transition-all shadow-lg group"
+                className="flex flex-col justify-between p-5 rounded-2xl bg-[#0D1C42] border border-[#22396F]/60 hover:border-[#34D399]/40 transition-colors shadow-lg group"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -134,6 +146,29 @@ export function GroupsPage({
                   <p className="text-xs text-[#FCF1D0]/60 line-clamp-2">
                     {g.description || 'No description provided'}
                   </p>
+
+                  <div className="mt-4 flex items-center justify-between rounded-xl bg-[#010736]/55 px-3 py-2 text-xs">
+                    <div>
+                      <span className="text-[10px] text-[#FCF1D0]/50 block">Total spent</span>
+                      <span className="font-mono font-semibold text-[#FCF1D0] tabular-nums">
+                        {formatPaise(totalSpent)}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] text-[#FCF1D0]/50 block">Your balance</span>
+                      <span
+                        className={`font-mono font-semibold tabular-nums ${
+                          net > 0
+                            ? 'text-[#34D399]'
+                            : net < 0
+                              ? 'text-[#F87171]'
+                              : 'text-[#FCF1D0]/60'
+                        }`}
+                      >
+                        {net === 0 ? 'Settled' : formatSignedPaise(net)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="pt-4 mt-4 border-t border-[#22396F]/30 flex items-center justify-between text-xs">

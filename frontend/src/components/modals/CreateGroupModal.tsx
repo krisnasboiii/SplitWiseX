@@ -3,7 +3,7 @@ import type { User } from '../../types';
 import { searchUsersApi } from '../../api/users.api';
 import { createGroupApi } from '../../api/groups.api';
 import { Avatar } from '../ui/Avatar';
-import { Check, FolderPlus, Search, UserPlus, X } from 'lucide-react';
+import { Check, FolderPlus, Search, X } from 'lucide-react';
 
 interface CreateGroupModalProps {
   open: boolean;

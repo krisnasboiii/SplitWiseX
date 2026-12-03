@@ -15,12 +15,12 @@ import type { User } from '../../types';
 import { BrandLogo } from '../ui/BrandLogo';
 import { Avatar } from '../ui/Avatar';
 
-export type AppNavScreen = 'home' | 'groups' | 'activity' | 'profile';
+export type AppNavScreen = 'home' | 'groups' | 'group_details' | 'activity' | 'profile';
 
 interface AppShellProps {
   activeScreen: AppNavScreen;
   currentUser: User;
-  onNavigate: (screen: AppNavScreen) => void;
+  onNavigate: (screen: 'home' | 'groups' | 'activity' | 'profile') => void;
   onOpenAddExpense?: () => void;
   onOpenCreateGroup?: () => void;
   onRequestLogout: () => void;
@@ -43,7 +43,6 @@ export function AppShell({
   const [fabOpen, setFabOpen] = useState(false);
   const fabContainerRef = useRef<HTMLDivElement>(null);
 
-  // Close floating action speed-dial on click outside or Escape
   useEffect(() => {
     if (!fabOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -62,12 +61,17 @@ export function AppShell({
     };
   }, [fabOpen]);
 
-  const navItems: { id: AppNavScreen; label: string; icon: typeof Home }[] = [
+  const navItems: { id: 'home' | 'groups' | 'activity' | 'profile'; label: string; icon: typeof Home }[] = [
     { id: 'home', label: 'Home', icon: Home },
     { id: 'groups', label: 'My Groups', icon: Users },
     { id: 'activity', label: 'Activity', icon: Activity },
     { id: 'profile', label: 'Profile', icon: UserIcon },
   ];
+
+  const isNavActive = (id: string) => {
+    if (id === 'groups' && activeScreen === 'group_details') return true;
+    return activeScreen === id;
+  };
 
   return (
     <div className="min-h-dvh bg-[#010736] text-[#FCF1D0] lg:flex selection:bg-[#22396F] selection:text-[#FCF1D0]">
@@ -90,14 +94,14 @@ export function AppShell({
         <nav className="flex-1 space-y-1.5 px-3 py-2" aria-label="Sidebar menu">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const active = activeScreen === item.id;
+            const active = isNavActive(item.id);
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
+                className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors active:scale-[0.98] whitespace-nowrap cursor-pointer ${
                   active
                     ? 'bg-[#22396F] text-[#FCF1D0] shadow-md shadow-[#22396F]/30 font-semibold'
                     : 'text-[#FCF1D0]/65 hover:bg-[#22396F]/35 hover:text-[#FCF1D0]'
@@ -140,7 +144,7 @@ export function AppShell({
         </div>
       </aside>
 
-      {/* Mobile Top Header (Sticky 52px) */}
+      {/* Mobile Top Header */}
       <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between border-b border-[#FCF1D0]/10 bg-[#0D1C42] px-4 lg:hidden">
         <button
           type="button"
@@ -165,7 +169,6 @@ export function AppShell({
 
       {/* Main Content Area */}
       <main className="flex-1 lg:pl-64">
-        {/* Desktop Top Search & Action Bar */}
         <div className="hidden lg:flex h-16 items-center justify-between border-b border-[#FCF1D0]/10 bg-[#0D1C42]/50 px-8 backdrop-blur-md sticky top-0 z-20">
           <div className="relative w-80">
             <Search className="absolute left-3.5 top-2.5 h-4 w-4 text-[#FCF1D0]/40" />
@@ -173,7 +176,7 @@ export function AppShell({
               type="text"
               value={searchQuery}
               onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Search groups, expenses, members..."
+              placeholder="Search groups by name or description..."
               className="w-full pl-9 pr-4 py-1.5 rounded-xl bg-[#010736]/70 border border-[#22396F]/60 text-xs text-[#FCF1D0] placeholder-[#FCF1D0]/30 focus:border-[#34D399] focus:outline-none focus:ring-1 focus:ring-[#34D399]"
             />
           </div>
@@ -183,7 +186,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onOpenCreateGroup}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#010736]/60 hover:bg-[#22396F]/40 border border-[#22396F]/50 text-xs font-semibold text-[#FCF1D0] transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#010736]/60 hover:bg-[#22396F]/40 border border-[#22396F]/50 text-xs font-semibold text-[#FCF1D0] transition-colors active:scale-[0.98] cursor-pointer"
               >
                 <FolderPlus className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>New Group</span>
@@ -193,7 +196,7 @@ export function AppShell({
               <button
                 type="button"
                 onClick={onOpenAddExpense}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#22396F] hover:bg-[#2c498e] border border-[#22396F] text-xs font-semibold text-[#FCF1D0] shadow-sm transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#22396F] hover:bg-[#2c498e] border border-[#22396F] text-xs font-semibold text-[#FCF1D0] shadow-sm transition-colors active:scale-[0.98] cursor-pointer"
               >
                 <Receipt className="w-3.5 h-3.5 text-[#34D399]" />
                 <span>Add Expense</span>
@@ -207,14 +210,14 @@ export function AppShell({
         </div>
       </main>
 
-      {/* Mobile Fixed Bottom Navigation Bar (60px) */}
+      {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
         className="fixed right-0 bottom-0 left-0 z-30 grid h-[60px] grid-cols-4 border-t border-[#FCF1D0]/10 bg-[#0D1C42] lg:hidden"
       >
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active = activeScreen === item.id;
+          const active = isNavActive(item.id);
           return (
             <button
               key={item.id}
@@ -232,7 +235,7 @@ export function AppShell({
         })}
       </nav>
 
-      {/* Floating Action Button (FAB +) with Speed-Dial */}
+      {/* Floating Action Button (FAB +) */}
       <div
         ref={fabContainerRef}
         className="fixed right-4 bottom-20 z-30 flex flex-col items-end gap-2.5 lg:right-8 lg:bottom-8"
@@ -241,7 +244,7 @@ export function AppShell({
           <div
             role="menu"
             aria-label="Quick actions"
-            className="mb-1 flex flex-col gap-2 rounded-2xl border border-[#22396F]/60 bg-[#0D1C42] p-2 shadow-2xl shadow-[#010736] animate-in fade-in zoom-in-95 duration-150"
+            className="mb-1 flex flex-col gap-2 rounded-2xl border border-[#22396F]/60 bg-[#0D1C42] p-2 shadow-2xl shadow-[#010736]"
           >
             {onOpenAddExpense && (
               <button

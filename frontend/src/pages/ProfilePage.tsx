@@ -1,7 +1,6 @@
-import React from 'react';
 import type { User } from '../types';
 import { Avatar } from '../components/ui/Avatar';
-import { CheckCircle2, Database, KeyRound, LogOut, Mail, Phone, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { CheckCircle2, Database, LogOut, Mail, Phone, ShieldCheck } from 'lucide-react';
 
 interface ProfilePageProps {
   currentUser: User;

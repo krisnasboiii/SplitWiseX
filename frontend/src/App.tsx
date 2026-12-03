@@ -1,23 +1,30 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AuthScreen } from './components/auth/AuthScreen';
 import { AppShell, type AppNavScreen } from './components/layout/AppShell';
 import { HomePage } from './pages/HomePage';
 import { GroupsPage } from './pages/GroupsPage';
+import { GroupDetailsPage } from './pages/GroupDetailsPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { CreateGroupModal } from './components/modals/CreateGroupModal';
 import { getGroupsApi } from './api/groups.api';
-import type { Group } from './types';
+import type { DashboardSummary, Group } from './types';
 import { X } from 'lucide-react';
 
 function ShellView() {
   const { user, logout } = useAuth();
-  const [activeScreen, setActiveScreen] = useState<AppNavScreen>('home');
+  const navigate = useNavigate();
+  const location = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
-  
-  // Real Database Groups State
+
   const [groups, setGroups] = useState<Group[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary>({
+    overallNetBalancePaise: 0,
+    totalOwedToUserPaise: 0,
+    totalUserOwesPaise: 0,
+  });
   const [loadingGroups, setLoadingGroups] = useState<boolean>(true);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
   const [modalNotice, setModalNotice] = useState<string | null>(null);
@@ -28,6 +35,9 @@ function ShellView() {
       const res = await getGroupsApi();
       if (res.success && res.data?.groups) {
         setGroups(res.data.groups);
+        if (res.data.dashboardSummary) {
+          setSummary(res.data.dashboardSummary);
+        }
       }
     } finally {
       setLoadingGroups(false);
@@ -40,26 +50,43 @@ function ShellView() {
 
   if (!user) return null;
 
+  // Derive active navigation screen from current URL
+  const pathname = location.pathname;
+  let activeScreen: AppNavScreen = 'home';
+  if (pathname === '/groups') activeScreen = 'groups';
+  else if (pathname.startsWith('/groups/')) activeScreen = 'group_details';
+  else if (pathname === '/activity') activeScreen = 'activity';
+  else if (pathname === '/profile') activeScreen = 'profile';
+
+  const handleNavigate = (screen: 'home' | 'groups' | 'activity' | 'profile') => {
+    setModalNotice(null);
+    if (screen === 'home') navigate('/');
+    else navigate(`/${screen}`);
+  };
+
   return (
     <AppShell
       activeScreen={activeScreen}
       currentUser={user}
-      onNavigate={setActiveScreen}
+      onNavigate={handleNavigate}
       onOpenCreateGroup={() => setCreateGroupOpen(true)}
-      onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
+      onOpenAddExpense={() =>
+        setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')
+      }
       onRequestLogout={logout}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Notice Banner when clicking Add Expense */}
       {modalNotice && (
-        <div className="mb-6 flex items-center justify-between rounded-xl bg-[#22396F]/50 border border-[#34D399]/40 p-4 text-xs text-[#FCF1D0] shadow-lg animate-in fade-in duration-150">
+        <div className="mb-6 flex items-center justify-between rounded-xl bg-[#22396F]/50 border border-[#34D399]/40 p-4 text-xs text-[#FCF1D0] shadow-lg">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[#34D399] animate-ping" />
+            <span className="h-2 w-2 rounded-full bg-[#34D399]" />
             <span>{modalNotice}</span>
           </div>
           <button
+            type="button"
             onClick={() => setModalNotice(null)}
+            aria-label="Dismiss notice"
             className="text-[#FCF1D0]/60 hover:text-[#FCF1D0] p-1 cursor-pointer"
           >
             <X className="w-4 h-4" />
@@ -67,37 +94,57 @@ function ShellView() {
         </div>
       )}
 
-      {/* Screen Routing */}
-      {activeScreen === 'home' && (
-        <HomePage
-          currentUser={user}
-          groups={groups}
-          loadingGroups={loadingGroups}
-          onNavigateToGroups={() => setActiveScreen('groups')}
-          onSelectGroup={(groupId) => setModalNotice(`Group Ledger for ID "${groupId}" will be implemented in Phase 5!`)}
-          onOpenCreateGroup={() => setCreateGroupOpen(true)}
-          onOpenAddExpense={() => setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')}
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              currentUser={user}
+              groups={groups}
+              summary={summary}
+              loadingGroups={loadingGroups}
+              searchQuery={searchQuery}
+              onNavigateToGroups={() => navigate('/groups')}
+              onSelectGroup={(groupId) => navigate(`/groups/${groupId}`)}
+              onOpenCreateGroup={() => setCreateGroupOpen(true)}
+              onOpenAddExpense={() =>
+                setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')
+              }
+            />
+          }
         />
-      )}
-
-      {activeScreen === 'groups' && (
-        <GroupsPage
-          currentUser={user}
-          groups={groups}
-          loadingGroups={loadingGroups}
-          onRefreshGroups={fetchGroups}
-          onSelectGroup={(groupId) => setModalNotice(`Group Ledger for ID "${groupId}" will be implemented in Phase 5!`)}
-          onOpenCreateGroup={() => setCreateGroupOpen(true)}
+        <Route
+          path="/groups"
+          element={
+            <GroupsPage
+              currentUser={user}
+              groups={groups}
+              loadingGroups={loadingGroups}
+              externalSearchQuery={searchQuery}
+              onRefreshGroups={fetchGroups}
+              onSelectGroup={(groupId) => navigate(`/groups/${groupId}`)}
+              onOpenCreateGroup={() => setCreateGroupOpen(true)}
+            />
+          }
         />
-      )}
+        <Route
+          path="/groups/:groupId"
+          element={
+            <GroupDetailsPage
+              currentUser={user}
+              onRefreshGroups={fetchGroups}
+              onOpenAddExpenseNotice={(groupName) =>
+                setModalNotice(`Add Expense modal for "${groupName}" will be implemented in Phase 6!`)
+              }
+              onOpenSettleUpNotice={(msg) => setModalNotice(msg)}
+            />
+          }
+        />
+        <Route path="/activity" element={<ActivityPage />} />
+        <Route path="/profile" element={<ProfilePage currentUser={user} onLogout={logout} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
 
-      {activeScreen === 'activity' && <ActivityPage />}
-
-      {activeScreen === 'profile' && (
-        <ProfilePage currentUser={user} onLogout={logout} />
-      )}
-
-      {/* Create Group Modal */}
       <CreateGroupModal
         open={createGroupOpen}
         currentUser={user}
@@ -125,8 +172,10 @@ function Main() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <Main />
-    </AuthProvider>
+    <BrowserRouter>
+      <AuthProvider>
+        <Main />
+      </AuthProvider>
+    </BrowserRouter>
   );
 }

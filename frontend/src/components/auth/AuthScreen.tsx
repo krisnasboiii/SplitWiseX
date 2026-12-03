@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { AlertCircle, ArrowRight, CheckCircle2, Lock, Mail, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
+import { AlertCircle, ArrowRight, Lock, Mail, ShieldCheck, Sparkles, User as UserIcon } from 'lucide-react';
 
 const DEMO_PERSONAS = [
   { name: 'Arjun Mehta', username: 'arjun', role: 'Trip Organizer', initials: 'AM' },
@@ -22,7 +22,6 @@ export function AuthScreen() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
-  const [phone, setPhone] = useState('');
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -38,7 +37,6 @@ export function AuthScreen() {
       username: username.toLowerCase().trim(),
       email: email.toLowerCase().trim(),
       password: registerPassword,
-      phone: phone.trim() || undefined,
     });
   }
 

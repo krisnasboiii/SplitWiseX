@@ -1,5 +1,4 @@
-import React from 'react';
-import { Activity, Clock } from 'lucide-react';
+import { Activity } from 'lucide-react';
 
 export function ActivityPage() {
   return (

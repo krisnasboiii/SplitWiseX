@@ -27,11 +27,21 @@ export interface Group {
   createdByUserId: string;
   createdAt: string;
   updatedAt: string;
+  creator?: Pick<User, 'id' | 'fullName' | 'username' | 'initials'>;
   members?: GroupMember[];
+  totalExpensesPaise?: number;
+  myNetBalancePaise?: number;
   _count?: {
     members: number;
     expenses: number;
+    settlements?: number;
   };
+}
+
+export interface DashboardSummary {
+  overallNetBalancePaise: number;
+  totalOwedToUserPaise: number;
+  totalUserOwesPaise: number;
 }
 
 export type SplitType = 'EQUAL' | 'UNEQUAL' | 'PERCENTAGE';
@@ -87,14 +97,31 @@ export interface DebtTransfer {
   fromUserId: string;
   toUserId: string;
   amountPaise: number;
-  fromUser?: User;
-  toUser?: User;
+  fromUser?: User | null;
+  toUser?: User | null;
 }
 
 export interface MemberBalance {
   userId: string;
+  role?: Role;
+  totalPaidPaise: number;
+  totalSharePaise: number;
   netBalancePaise: number; // positive = owed to user, negative = user owes
-  user?: User;
+  user?: User | null;
+}
+
+export interface GroupDetailsData {
+  group: Group;
+  summary: {
+    totalGroupExpensesPaise: number;
+    expenseCount: number;
+    settlementCount: number;
+    myBalance: MemberBalance;
+  };
+  memberBalances: MemberBalance[];
+  simplifiedDebts: DebtTransfer[];
+  expenses: Expense[];
+  settlements: Settlement[];
 }
 
 export interface HealthCheckResponse {
