@@ -132,3 +132,25 @@ export interface HealthCheckResponse {
   environment: string;
   database: string;
 }
+
+export type ActivityType =
+  | 'EXPENSE_ADDED'
+  | 'GROUP_CREATED'
+  | 'MEMBER_ADDED'
+  | 'SETTLEMENT_COMPLETED';
+
+export interface ActivityItem {
+  id: string;
+  groupId: string;
+  actorUserId: string;
+  type: ActivityType;
+  title: string;
+  subtitle: string;
+  amountPaise?: number | null;
+  createdAt: string;
+  actor?: Pick<User, 'id' | 'fullName' | 'username' | 'initials' | 'avatarUrl'>;
+  group?: {
+    id: string;
+    name: string;
+  };
+}

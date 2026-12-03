@@ -158,7 +158,17 @@ function ShellView() {
             />
           }
         />
-        <Route path="/activity" element={<ActivityPage />} />
+        <Route
+          path="/activity"
+          element={
+            <ActivityPage
+              currentUser={user}
+              groups={groups}
+              refreshNonce={refreshNonce}
+              searchQuery={searchQuery}
+            />
+          }
+        />
         <Route path="/profile" element={<ProfilePage currentUser={user} onLogout={logout} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -167,7 +177,10 @@ function ShellView() {
         open={createGroupOpen}
         currentUser={user}
         onClose={() => setCreateGroupOpen(false)}
-        onGroupCreated={fetchGroups}
+        onGroupCreated={async () => {
+          await fetchGroups();
+          setRefreshNonce((n) => n + 1);
+        }}
       />
 
       <AddExpenseModal
