@@ -2,15 +2,25 @@ import { useEffect } from 'react';
 import type { Expense, User } from '../../types';
 import { Avatar } from '../ui/Avatar';
 import { formatPaise, formatRelativeDate } from '../../utils/format';
-import { Calendar, Receipt, Tag, X } from 'lucide-react';
+import { Calendar, Pencil, Receipt, Tag, Trash2, X } from 'lucide-react';
 
 interface ExpenseDetailModalProps {
   expense: Expense | null;
   currentUser: User;
+  canManage?: boolean;
   onClose: () => void;
+  onEdit?: (expense: Expense) => void;
+  onRequestDelete?: (expense: Expense) => void;
 }
 
-export function ExpenseDetailModal({ expense, currentUser, onClose }: ExpenseDetailModalProps) {
+export function ExpenseDetailModal({
+  expense,
+  currentUser,
+  canManage = false,
+  onClose,
+  onEdit,
+  onRequestDelete,
+}: ExpenseDetailModalProps) {
   useEffect(() => {
     if (!expense) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -116,6 +126,31 @@ export function ExpenseDetailModal({ expense, currentUser, onClose }: ExpenseDet
             <span>Recorded on {new Date(expense.createdAt).toLocaleString('en-IN')}</span>
           </div>
         </div>
+
+        {canManage && (onEdit || onRequestDelete) && (
+          <div className="flex items-center justify-end gap-2.5 border-t border-[#22396F]/50 px-6 py-3.5">
+            {onRequestDelete && (
+              <button
+                type="button"
+                onClick={() => onRequestDelete(expense)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#F87171]/15 border border-[#F87171]/35 px-3.5 py-2 text-xs font-semibold text-[#F87171] hover:bg-[#F87171]/25 transition-colors cursor-pointer"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete</span>
+              </button>
+            )}
+            {onEdit && (
+              <button
+                type="button"
+                onClick={() => onEdit(expense)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#22396F] px-4 py-2 text-xs font-semibold text-[#FCF1D0] hover:bg-[#2c498e] transition-colors cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5 text-[#34D399]" />
+                <span>Edit Expense</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

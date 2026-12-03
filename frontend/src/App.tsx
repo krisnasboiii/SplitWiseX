@@ -9,8 +9,9 @@ import { GroupDetailsPage } from './pages/GroupDetailsPage';
 import { ActivityPage } from './pages/ActivityPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { CreateGroupModal } from './components/modals/CreateGroupModal';
+import { AddExpenseModal } from './components/modals/AddExpenseModal';
 import { getGroupsApi } from './api/groups.api';
-import type { DashboardSummary, Group } from './types';
+import type { DashboardSummary, Expense, Group } from './types';
 import { X } from 'lucide-react';
 
 function ShellView() {
@@ -27,6 +28,15 @@ function ShellView() {
   });
   const [loadingGroups, setLoadingGroups] = useState<boolean>(true);
   const [createGroupOpen, setCreateGroupOpen] = useState(false);
+
+  // Add / Edit Expense Modal State
+  const [expenseModalState, setExpenseModalState] = useState<{
+    open: boolean;
+    initialGroupId?: string;
+    initialExpense?: Expense | null;
+  }>({ open: false });
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
   const [modalNotice, setModalNotice] = useState<string | null>(null);
 
   const fetchGroups = useCallback(async () => {
@@ -50,7 +60,6 @@ function ShellView() {
 
   if (!user) return null;
 
-  // Derive active navigation screen from current URL
   const pathname = location.pathname;
   let activeScreen: AppNavScreen = 'home';
   if (pathname === '/groups') activeScreen = 'groups';
@@ -58,10 +67,23 @@ function ShellView() {
   else if (pathname === '/activity') activeScreen = 'activity';
   else if (pathname === '/profile') activeScreen = 'profile';
 
+  const currentRouteGroupId = pathname.startsWith('/groups/')
+    ? pathname.replace('/groups/', '').split('/')[0]
+    : undefined;
+
   const handleNavigate = (screen: 'home' | 'groups' | 'activity' | 'profile') => {
     setModalNotice(null);
     if (screen === 'home') navigate('/');
     else navigate(`/${screen}`);
+  };
+
+  const openAddExpenseModal = (groupId?: string, expenseToEdit?: Expense | null) => {
+    setModalNotice(null);
+    setExpenseModalState({
+      open: true,
+      initialGroupId: groupId ?? currentRouteGroupId ?? groups[0]?.id,
+      initialExpense: expenseToEdit ?? null,
+    });
   };
 
   return (
@@ -70,9 +92,7 @@ function ShellView() {
       currentUser={user}
       onNavigate={handleNavigate}
       onOpenCreateGroup={() => setCreateGroupOpen(true)}
-      onOpenAddExpense={() =>
-        setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')
-      }
+      onOpenAddExpense={() => openAddExpenseModal()}
       onRequestLogout={logout}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
@@ -107,9 +127,7 @@ function ShellView() {
               onNavigateToGroups={() => navigate('/groups')}
               onSelectGroup={(groupId) => navigate(`/groups/${groupId}`)}
               onOpenCreateGroup={() => setCreateGroupOpen(true)}
-              onOpenAddExpense={() =>
-                setModalNotice('Add Expense split modal will be implemented in Phase 6: Expense Management!')
-              }
+              onOpenAddExpense={() => openAddExpenseModal()}
             />
           }
         />
@@ -132,9 +150,10 @@ function ShellView() {
           element={
             <GroupDetailsPage
               currentUser={user}
+              refreshNonce={refreshNonce}
               onRefreshGroups={fetchGroups}
-              onOpenAddExpenseNotice={(groupName) =>
-                setModalNotice(`Add Expense modal for "${groupName}" will be implemented in Phase 6!`)
+              onOpenAddExpense={(groupId, expenseToEdit) =>
+                openAddExpenseModal(groupId, expenseToEdit)
               }
               onOpenSettleUpNotice={(msg) => setModalNotice(msg)}
             />
@@ -150,6 +169,19 @@ function ShellView() {
         currentUser={user}
         onClose={() => setCreateGroupOpen(false)}
         onGroupCreated={fetchGroups}
+      />
+
+      <AddExpenseModal
+        open={expenseModalState.open}
+        groups={groups}
+        initialGroupId={expenseModalState.initialGroupId}
+        initialExpense={expenseModalState.initialExpense}
+        currentUser={user}
+        onClose={() => setExpenseModalState({ open: false })}
+        onSaved={async () => {
+          await fetchGroups();
+          setRefreshNonce((n) => n + 1);
+        }}
       />
     </AppShell>
   );

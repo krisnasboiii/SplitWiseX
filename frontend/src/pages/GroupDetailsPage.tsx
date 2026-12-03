@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { Expense, GroupDetailsData, User } from '../types';
 import { deleteGroupApi, getGroupByIdApi } from '../api/groups.api';
+import { deleteExpenseApi } from '../api/expenses.api';
 import { Avatar, AvatarStack } from '../components/ui/Avatar';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { GroupSettingsModal } from '../components/modals/GroupSettingsModal';
@@ -22,15 +23,17 @@ import { formatPaise, formatRelativeDate, formatSignedPaise } from '../utils/for
 
 interface GroupDetailsPageProps {
   currentUser: User;
+  refreshNonce: number;
   onRefreshGroups: () => void;
-  onOpenAddExpenseNotice: (groupName: string) => void;
+  onOpenAddExpense: (groupId: string, expenseToEdit?: Expense | null) => void;
   onOpenSettleUpNotice: (message: string) => void;
 }
 
 export function GroupDetailsPage({
   currentUser,
+  refreshNonce,
   onRefreshGroups,
-  onOpenAddExpenseNotice,
+  onOpenAddExpense,
   onOpenSettleUpNotice,
 }: GroupDetailsPageProps) {
   const { groupId } = useParams<{ groupId: string }>();
@@ -44,6 +47,8 @@ export function GroupDetailsPage({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [selectedExpense, setSelectedExpense] = useState<Expense | null>(null);
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
+  const [isDeletingExpense, setIsDeletingExpense] = useState(false);
 
   const fetchGroupDetails = useCallback(async () => {
     if (!groupId) return;
@@ -65,11 +70,15 @@ export function GroupDetailsPage({
 
   useEffect(() => {
     fetchGroupDetails();
-  }, [fetchGroupDetails]);
+  }, [fetchGroupDetails, refreshNonce]);
 
   const membersUsers = useMemo(() => {
     return (details?.group.members ?? []).map((m) => m.user);
   }, [details]);
+
+  const currentMemberRole = useMemo(() => {
+    return details?.group.members?.find((m) => m.userId === currentUser.id)?.role ?? 'MEMBER';
+  }, [details, currentUser.id]);
 
   // Unified chronological ledger combining expenses and settlements
   const ledgerItems = useMemo(() => {
@@ -100,12 +109,28 @@ export function GroupDetailsPage({
     }
   }
 
+  async function handleConfirmDeleteExpense() {
+    if (!details || !expenseToDelete) return;
+    setIsDeletingExpense(true);
+    try {
+      const res = await deleteExpenseApi(details.group.id, expenseToDelete.id);
+      if (res.success) {
+        setExpenseToDelete(null);
+        setSelectedExpense(null);
+        await fetchGroupDetails();
+        onRefreshGroups();
+      }
+    } finally {
+      setIsDeletingExpense(false);
+    }
+  }
+
   function formatMemberName(userId: string, fallback?: string) {
     if (userId === currentUser.id) return 'You';
     return fallback || 'Member';
   }
 
-  if (loading) {
+  if (loading && !details) {
     return (
       <div className="space-y-6">
         <div className="h-8 w-36 rounded-lg bg-[#0D1C42] animate-pulse" />
@@ -195,7 +220,7 @@ export function GroupDetailsPage({
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => onOpenAddExpenseNotice(group.name)}
+              onClick={() => onOpenAddExpense(group.id)}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#22396F] px-5 py-2.5 text-sm font-semibold text-[#FCF1D0] border border-[#FCF1D0]/15 transition-colors hover:bg-[#2c498e] active:scale-[0.98] whitespace-nowrap sm:flex-initial cursor-pointer"
             >
               <Plus className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
@@ -218,7 +243,7 @@ export function GroupDetailsPage({
         </div>
       </header>
 
-      {/* Group Financial Overview Strip (Backend-Calculated) */}
+      {/* Group Financial Overview Strip */}
       <section
         aria-label="Group financial overview"
         className="rounded-2xl border border-[#FCF1D0]/10 bg-[#0D1C42] p-5 sm:p-6 shadow-xl"
@@ -269,9 +294,8 @@ export function GroupDetailsPage({
         </div>
       </section>
 
-      {/* Two-Column Breakdown: Who Owes Whom + Who Paid What */}
+      {/* Two-Column Breakdown */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Who Owes Whom (Backend Simplified Debts) */}
         <section
           aria-label="Who owes whom"
           className="rounded-2xl border border-[#FCF1D0]/10 bg-[#0D1C42] p-5 sm:p-6 lg:col-span-7 shadow-xl"
@@ -363,7 +387,6 @@ export function GroupDetailsPage({
           )}
         </section>
 
-        {/* Who Paid What & Member List */}
         <section
           aria-label="Who paid what"
           className="rounded-2xl border border-[#FCF1D0]/10 bg-[#0D1C42] p-5 sm:p-6 lg:col-span-5 shadow-xl"
@@ -400,7 +423,9 @@ export function GroupDetailsPage({
                               : entry.user?.fullName ?? 'Member'}
                           </p>
                           {entry.role === 'ADMIN' && (
-                            <span title="Group Admin" className="inline-flex shrink-0"><Crown className="h-3 w-3 text-[#34D399]" aria-label="Group Admin" /></span>
+                            <span title="Group Admin" className="inline-flex shrink-0">
+                              <Crown className="h-3 w-3 text-[#34D399]" aria-label="Group Admin" />
+                            </span>
                           )}
                         </div>
                         <p className="font-mono text-[11px] text-[#FCF1D0]/55 tabular-nums">
@@ -436,7 +461,7 @@ export function GroupDetailsPage({
           <div>
             <h2 className="font-display text-base font-semibold text-[#FCF1D0]">Expense history</h2>
             <p className="mt-0.5 text-xs text-[#FCF1D0]/55">
-              Click any expense to inspect its individual split breakdown
+              Click any expense to inspect splits, edit, or delete
             </p>
           </div>
           <span className="font-mono text-xs text-[#FCF1D0]/55">
@@ -453,11 +478,11 @@ export function GroupDetailsPage({
               No expenses recorded yet
             </h3>
             <p className="mx-auto mt-1 max-w-sm text-xs text-[#FCF1D0]/60">
-              Add your first bill in Phase 6 to split costs across {group.members?.length ?? 0} members and watch balances update live.
+              Add your first bill to split costs across {group.members?.length ?? 0} members and watch balances update live.
             </p>
             <button
               type="button"
-              onClick={() => onOpenAddExpenseNotice(group.name)}
+              onClick={() => onOpenAddExpense(group.id)}
               className="mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#22396F] px-4 py-2 text-xs font-semibold text-[#FCF1D0] transition-colors hover:bg-[#2c498e] active:scale-[0.98] cursor-pointer"
             >
               <Plus className="h-4 w-4 text-[#34D399]" />
@@ -588,7 +613,28 @@ export function GroupDetailsPage({
       <ExpenseDetailModal
         expense={selectedExpense}
         currentUser={currentUser}
+        canManage={
+          Boolean(selectedExpense) &&
+          (currentMemberRole === 'ADMIN' || selectedExpense?.paidByUserId === currentUser.id)
+        }
         onClose={() => setSelectedExpense(null)}
+        onEdit={(exp) => {
+          setSelectedExpense(null);
+          onOpenAddExpense(group.id, exp);
+        }}
+        onRequestDelete={(exp) => setExpenseToDelete(exp)}
+      />
+
+      {/* Delete Expense Confirmation */}
+      <ConfirmDialog
+        open={Boolean(expenseToDelete)}
+        title={`Delete expense "${expenseToDelete?.title}"?`}
+        description="Deleting this expense will remove its split records and recalculate all group balances immediately."
+        confirmLabel="Delete Expense"
+        isDestructive
+        isProcessing={isDeletingExpense}
+        onConfirm={handleConfirmDeleteExpense}
+        onClose={() => setExpenseToDelete(null)}
       />
 
       {/* Delete Group Confirmation */}
